@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/base}">
+<head>
+    <title>Home</title>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="page-header">
+            <h1 class="page-title">Welcome to Cloud Scheduler Platform</h1>
+            <p class="page-subtitle">Enterprise-grade scheduling and resource management system</p>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h2 style="margin-bottom: 20px;">Quick Actions</h2>
+                <div style="display: flex; gap: 15px;">
+                    <a th:href="@{/workloads}" class="btn btn-primary">Manage Workloads</a>
+                    <a th:href="@{/nodes}" class="btn btn-secondary">View Nodes</a>
+                    <a th:href="@{/zones}" class="btn btn-secondary">Manage Zones</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">System Status</div>
+            <div class="card-body">
+                <table class="table">
+                    <tr>
+                        <td>Application Status</td>
+                        <td>
+                            <span style="color: #28a745; font-weight: 500;">Running</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Database Connection</td>
+                        <td>
+                            <span th:text="${dbConnected ? 'Connected' : 'Disconnected'}" th:style="${dbConnected ? 'color: #28a745' : 'color: #dc3545'}" style="font-weight: 500;">Checking...</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Kafka Status</td>
+                        <td>
+                            <span th:text="${kafkaConnected ? 'Connected' : 'Disconnected'}" th:style="${kafkaConnected ? 'color: #28a745' : 'color: #dc3545'}" style="font-weight: 500;">Checking...</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Version</td>
+                        <td th:text="${version ?: '1.0.0-SNAPSHOT'}">1.0.0-SNAPSHOT</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

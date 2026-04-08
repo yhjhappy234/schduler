@@ -1,0 +1,294 @@
+spring:
+  application:
+    name: scheduler-platform
+
+  # Main datasource configuration
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:scheduler_db}?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:scheduler}
+    password: ${DB_PASSWORD:scheduler123}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: SchedulerHikariPool
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 300000
+      connection-timeout: 30000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+
+  # JPA/Hibernate configuration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        format_sql: true
+        show_sql: false
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  # Flyway migration configuration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 0
+    validate-on-migrate: true
+
+  # Thymeleaf template configuration
+  thymeleaf:
+    prefix: classpath:/templates/
+    suffix: .html
+    mode: HTML
+    encoding: UTF-8
+    cache: false
+
+  # Springdoc OpenAPI configuration
+  springdoc:
+    api-docs:
+      path: /api-docs
+      enabled: true
+    swagger-ui:
+      path: /swagger-ui.html
+      enabled: true
+      operations-sorter: alpha
+      tags-sorter: alpha
+      display-request-duration: true
+
+  # Jackson JSON configuration
+  jackson:
+    default-property-inclusion: non_null
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: UTC
+    serialization:
+      write-dates-as-timestamps: false
+      indent-output: false
+
+  # Kafka configuration
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+    consumer:
+      group-id: ${spring.application.name}
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "com.yhj.scheduler.*"
+    listener:
+      ack-mode: manual
+      concurrency: 3
+
+  # Multi-datasource configuration (optional, for read replicas)
+  datasource-read:
+    url: jdbc:mysql://${DB_READ_HOST:localhost}:${DB_READ_PORT:3306}/${DB_NAME:scheduler_db}?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_READ_USERNAME:${spring.datasource.username}}
+    password: ${DB_READ_PASSWORD:${spring.datasource.password}}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      pool-name: SchedulerReadPool
+      minimum-idle: 3
+      maximum-pool-size: 15
+      idle-timeout: 300000
+      connection-timeout: 30000
+      max-lifetime: 1800000
+      connection-test-query: SELECT 1
+
+# Actuator configuration
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+      probes:
+        enabled: true
+  health:
+    liveness:
+      enabled: true
+    readiness:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      percentiles:
+        http.server.requests: 0.5,0.95,0.99
+
+# Server configuration
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 10
+    accept-count: 100
+    max-connections: 10000
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: never
+    include-exception: false
+
+# Application-specific configuration
+scheduler:
+  # Scheduling configuration
+  scheduling:
+    enabled: true
+    thread-pool-size: 10
+    batch-size: 100
+
+  # Node configuration
+  node:
+    heartbeat-timeout-minutes: 5
+    drain-timeout-minutes: 30
+    default-zone: default-zone
+
+  # Zone configuration
+  zone:
+    pressure-threshold: 0.8
+    critical-threshold: 0.95
+    capacity-check-interval-ms: 30000
+
+  # Workload configuration
+  workload:
+    max-retry-attempts: 3
+    retry-delay-ms: 1000
+    default-priority: 100
+
+  # Binding configuration
+  binding:
+    pending-timeout-minutes: 10
+    confirmation-timeout-minutes: 5
+
+  # Scoring configuration
+  scoring:
+    default-weights: default
+    cache-ttl-seconds: 300
+
+  # Scaling configuration
+  scaling:
+    enabled: true
+    check-interval-minutes: 5
+    default-cooldown-minutes: 10
+
+  # Kafka topics
+  kafka:
+    topics:
+      workload-created: scheduler.workload.created
+      workload-updated: scheduler.workload.updated
+      workload-deleted: scheduler.workload.deleted
+      node-heartbeat: scheduler.node.heartbeat
+      node-status: scheduler.node.status
+      binding-created: scheduler.binding.created
+      binding-completed: scheduler.binding.completed
+      scaling-event: scheduler.scaling.event
+
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.yhj.scheduler: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.kafka: INFO
+    org.springframework.web: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/scheduler-platform.log
+    max-size: 100MB
+    max-history: 30
+    total-size-cap: 3GB
+
+# Development profile settings
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  thymeleaf:
+    cache: false
+
+logging:
+  level:
+    root: INFO
+    com.yhj.scheduler: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/scheduler_db_test?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+  flyway:
+    enabled: false
+
+  kafka:
+    bootstrap-servers: localhost:9092
+
+logging:
+  level:
+    root: INFO
+    com.yhj.scheduler: DEBUG
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+
+  jpa:
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+
+  thymeleaf:
+    cache: true
+
+logging:
+  level:
+    root: WARN
+    com.yhj.scheduler: INFO

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/simple}">
+<head>
+    <title>System Health</title>
+    <style layout:fragment="styles">
+        .health-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .health-section {
+            margin-bottom: 25px;
+        }
+
+        .health-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .health-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .health-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .health-indicator.up {
+            background: #28a745;
+        }
+
+        .health-indicator.down {
+            background: #dc3545;
+        }
+
+        .health-indicator.warning {
+            background: #ffc107;
+        }
+
+        .health-details {
+            padding: 15px 20px;
+            border-left: 3px solid #667eea;
+            margin-left: 10px;
+        }
+
+        .health-detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .health-detail-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+    <div layout:fragment="content">
+        <div class="health-card">
+            <h1 class="content-title">System Health Status</h1>
+
+            <!-- Overall Status -->
+            <div class="health-section">
+                <div class="health-section-header">
+                    <span style="font-weight: 600;">Overall Status</span>
+                    <div class="health-status">
+                        <div class="health-indicator" th:classappend="${overallStatus == 'UP' ? 'up' : (overallStatus == 'DOWN' ? 'down' : 'warning')}"></div>
+                        <span th:text="${overallStatus ?: 'UP'}">UP</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Health -->
+            <div class="health-section" th:if="${applicationHealth}">
+                <div class="health-section-header">
+                    <span style="font-weight: 600;">Application</span>
+                    <div class="health-status">
+                        <div class="health-indicator" th:classappend="${applicationHealth.status == 'UP' ? 'up' : 'down'}"></div>
+                        <span th:text="${applicationHealth.status}">UP</span>
+                    </div>
+                </div>
+                <div class="health-details" th:if="${applicationHealth.details}">
+                    <div class="health-detail-item" th:each="detail : ${applicationHealth.details}">
+                        <span th:text="${detail.key}">Key</span>
+                        <span th:text="${detail.value}">Value</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Database Health -->
+            <div class="health-section" th:if="${dbHealth}">
+                <div class="health-section-header">
+                    <span style="font-weight: 600;">Database</span>
+                    <div class="health-status">
+                        <div class="health-indicator" th:classappend="${dbHealth.status == 'UP' ? 'up' : 'down'}"></div>
+                        <span th:text="${dbHealth.status}">UP</span>
+                    </div>
+                </div>
+                <div class="health-details" th:if="${dbHealth.details}">
+                    <div class="health-detail-item" th:each="detail : ${dbHealth.details}">
+                        <span th:text="${detail.key}">Key</span>
+                        <span th:text="${detail.value}">Value</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kafka Health -->
+            <div class="health-section" th:if="${kafkaHealth}">
+                <div class="health-section-header">
+                    <span style="font-weight: 600;">Kafka</span>
+                    <div class="health-status">
+                        <div class="health-indicator" th:classappend="${kafkaHealth.status == 'UP' ? 'up' : 'down'}"></div>
+                        <span th:text="${kafkaHealth.status}">UP</span>
+                    </div>
+                </div>
+                <div class="health-details" th:if="${kafkaHealth.details}">
+                    <div class="health-detail-item" th:each="detail : ${kafkaHealth.details}">
+                        <span th:text="${detail.key}">Key</span>
+                        <span th:text="${detail.value}">Value</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Disk Health -->
+            <div class="health-section" th:if="${diskHealth}">
+                <div class="health-section-header">
+                    <span style="font-weight: 600;">Disk Space</span>
+                    <div class="health-status">
+                        <div class="health-indicator" th:classappend="${diskHealth.status == 'UP' ? 'up' : 'down'}"></div>
+                        <span th:text="${diskHealth.status}">UP</span>
+                    </div>
+                </div>
+                <div class="health-details" th:if="${diskHealth.details}">
+                    <div class="health-detail-item" th:each="detail : ${diskHealth.details}">
+                        <span th:text="${detail.key}">Key</span>
+                        <span th:text="${detail.value}">Value</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Refresh Button -->
+            <div style="text-align: center; margin-top: 30px;">
+                <a th:href="@{/actuator/health}" class="btn btn-secondary" style="width: auto; margin-right: 10px;">View Raw JSON</a>
+                <a th:href="@{/}" class="btn btn-primary" style="width: auto;">Go to Dashboard</a>
+            </div>
+
+            <!-- Timestamp -->
+            <div style="text-align: center; margin-top: 15px; color: #999; font-size: 12px;">
+                <span>Last checked: </span>
+                <span th:text="${timestamp ?: #temporals.format(#temporals.createNow(), 'yyyy-MM-dd HH:mm:ss')}">Now</span>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
